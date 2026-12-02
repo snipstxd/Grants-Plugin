@@ -325,6 +325,7 @@ public final class GrantService {
                 granter.reply(false, "error");
                 return;
             }
+            pushUpdate(target.uuid());
             Grant grant = new Grant(UUID.randomUUID(), target.uuid(), target.name(), group, granter.name(),
                     now, expiresAt, reason, Grant.Status.ACTIVE, 0, null);
             plugin.store().add(grant);
@@ -402,6 +403,7 @@ public final class GrantService {
                 remover.reply(false, "error");
                 return;
             }
+            pushUpdate(first.target());
             long now = System.currentTimeMillis();
             for (Grant grant : grants) {
                 grant.remove(remover.name(), now);
@@ -414,5 +416,85 @@ public final class GrantService {
                     "rank", displayName(first.group()));
             plugin.getLogger().info(remover.name() + " removed " + first.group() + " from " + first.targetName());
         }));
+    }
+
+    /**
+     * Removes a rank the player has in LuckPerms but Grants has no active record of (given with /lp, on another
+     * server, or before Grants tracked it). A "removed" entry is added so it still shows in history.
+     */
+    public void removeUntracked(final Actor remover, final Target target, final String group) {
+        if (!remover.canManage(group)) {
+            remover.reply(false, "remove-too-high");
+            return;
+        }
+        markOwnChange(target.uuid(), group);
+        final AtomicReference<String> prefixBefore = new AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicLong expiry = new java.util.concurrent.atomic.AtomicLong();
+        lp.getUserManager().modifyUser(target.uuid(), user -> {
+            prefixBefore.set(user.getCachedData().getMetaData().getPrefix());
+            for (InheritanceNode n : user.getNodes(NodeType.INHERITANCE)) {
+                if (!n.hasExpired() && n.getGroupName().equalsIgnoreCase(group) && n.getExpiry() != null) {
+                    expiry.set(Math.max(expiry.get(), n.getExpiry().toEpochMilli()));
+                }
+            }
+            // Every copy of the rank, including ones only given on one server (server=ffa).
+            user.data().clear(n -> n instanceof InheritanceNode
+                    && ((InheritanceNode) n).getGroupName().equalsIgnoreCase(group));
+        }).whenComplete((v, ex) -> plugin.sync(() -> {
+            if (ex != null) {
+                plugin.getLogger().log(Level.SEVERE, "Failed to remove " + group + " from " + target.name(), ex);
+                remover.reply(false, "error");
+                return;
+            }
+            pushUpdate(target.uuid());
+            long now = System.currentTimeMillis();
+            Grant grant = new Grant(UUID.randomUUID(), target.uuid(), target.name(), group, "LuckPerms",
+                    now, expiry.get(), plugin.settings().getString("lp-tracking.command-reason", "Done By LuckPerms Command"),
+                    Grant.Status.REMOVED, now, remover.name());
+            plugin.store().add(grant);
+            plugin.discordBot().logRemoval(Collections.singletonList(grant), remover.name(), remover.discordServer());
+            remover.reply(true, "removed",
+                    "player", coloredName(target.name(), prefixBefore.get()),
+                    "prefix", prefixOrName(group),
+                    "rank", displayName(group));
+            plugin.getLogger().info(remover.name() + " removed " + group + " (not given through Grants) from " + target.name());
+        }));
+    }
+
+    /**
+     * LuckPerms saves changes made through its API but doesn't tell the other servers, so a player on another
+     * server would only get the new rank after relogging. Push it like /lp does.
+     */
+    private void pushUpdate(final UUID uuid) {
+        lp.getMessagingService().ifPresent(ms -> lp.getUserManager().loadUser(uuid).thenAccept(ms::pushUserUpdate));
+    }
+
+    /** True for the rank every player has (config.yml -> default-group); it can't be removed. */
+    public boolean isDefaultGroup(String group) {
+        return group.equalsIgnoreCase(plugin.settings().getString("default-group", "default"));
+    }
+
+    /**
+     * Names of everyone LuckPerms knows, i.e. everyone who has joined any server on the network. LuckPerms keeps
+     * them in lowercase, so the real capitals are used where this server has seen the player.
+     */
+    public CompletableFuture<List<String>> knownPlayerNames() {
+        final UserManager users = lp.getUserManager();
+        return users.getUniqueUsers().thenCompose(uuids -> {
+            final List<CompletableFuture<String>> lookups = new java.util.ArrayList<CompletableFuture<String>>();
+            for (final UUID uuid : uuids) {
+                lookups.add(users.lookupUsername(uuid).thenApply(n -> n == null ? null : realName(uuid, n))
+                        .exceptionally(t -> null));
+            }
+            return CompletableFuture.allOf(lookups.toArray(new CompletableFuture[0])).thenApply(v -> {
+                List<String> names = new java.util.ArrayList<String>();
+                for (CompletableFuture<String> f : lookups) {
+                    String n = f.join();
+                    if (n != null && !n.isEmpty()) names.add(n);
+                }
+                names.sort(String.CASE_INSENSITIVE_ORDER);
+                return names;
+            });
+        });
     }
 }

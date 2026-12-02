@@ -12,6 +12,7 @@ import org.bukkit.command.CommandSender;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /** /grants add, remove and history from the console (or a command block): typed out in full instead of menus. */
@@ -55,11 +56,20 @@ final class ConsoleCommands {
             for (Grant g : plugin.store().active(t.uuid())) {
                 if (g.group().equalsIgnoreCase(rank)) grants.add(g);
             }
-            if (grants.isEmpty()) {
-                plugin.send(sender, "console-not-granted", "player", t.name(), "rank", rank);
+            if (!grants.isEmpty()) {
+                plugin.service().remove(actor(sender), grants);
                 return;
             }
-            plugin.service().remove(actor(sender), grants);
+            // No record in Grants (e.g. given with /lp): remove it if LuckPerms says they have it.
+            plugin.service().currentGroups(t.uuid()).whenComplete((groups, ex) -> plugin.sync(() -> {
+                Group group = plugin.service().group(rank);
+                if (ex != null || group == null || plugin.service().isDefaultGroup(group.getName())
+                        || !groups.contains(group.getName().toLowerCase(Locale.ROOT))) {
+                    plugin.send(sender, "console-not-granted", "player", t.name(), "rank", rank);
+                    return;
+                }
+                plugin.service().removeUntracked(actor(sender), t, group.getName());
+            }));
         });
     }
 

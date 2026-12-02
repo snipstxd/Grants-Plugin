@@ -301,11 +301,20 @@ public final class DiscordBot extends ListenerAdapter {
         for (Grant g : plugin.store().active(target.uuid())) {
             if (g.group().equalsIgnoreCase(rank)) grants.add(g);
         }
-        if (grants.isEmpty()) {
-            hook.editOriginal(discordMessage("not-granted", "player", target.name(), "rank", rank)).queue();
+        if (!grants.isEmpty()) {
+            plugin.service().remove(actor, grants);
             return;
         }
-        plugin.service().remove(actor, grants);
+        // No record in Grants (e.g. given with /lp): remove it if LuckPerms says they have it.
+        plugin.service().currentGroups(target.uuid()).whenComplete((groups, ex) -> plugin.sync(() -> {
+            Group group = plugin.service().group(rank);
+            if (ex != null || group == null || plugin.service().isDefaultGroup(group.getName())
+                    || !groups.contains(group.getName().toLowerCase(Locale.ROOT))) {
+                hook.editOriginal(discordMessage("not-granted", "player", target.name(), "rank", rank)).queue();
+                return;
+            }
+            plugin.service().removeUntracked(actor, target, group.getName());
+        }));
     }
 
     private void history(InteractionHook hook, Target target) {
@@ -439,7 +448,14 @@ public final class DiscordBot extends ListenerAdapter {
             List<String> options = new ArrayList<String>();
             switch (option) {
                 case "player":
-                    for (Player p : Bukkit.getOnlinePlayers()) options.add(p.getName());
+                    // Online here first, then everyone who has joined any server on the network.
+                    Set<String> seen = new java.util.HashSet<String>();
+                    for (Player p : Bukkit.getOnlinePlayers()) {
+                        if (seen.add(p.getName().toLowerCase(Locale.ROOT))) options.add(p.getName());
+                    }
+                    for (String n : knownNames()) {
+                        if (seen.add(n.toLowerCase(Locale.ROOT))) options.add(n);
+                    }
                     break;
                 case "rank":
                     for (Group g : plugin.service().grantableGroups()) options.add(g.getName());
@@ -457,7 +473,25 @@ public final class DiscordBot extends ListenerAdapter {
         });
     }
 
-    /** For /grants remove: only the ranks the chosen player has an active grant for. */
+    /** Everyone LuckPerms knows, refreshed in the background at most every 5 minutes. */
+    private volatile List<String> knownNames = Collections.<String>emptyList();
+    private volatile long knownNamesAt;
+    private final AtomicBoolean loadingNames = new AtomicBoolean();
+
+    private List<String> knownNames() {
+        if (System.currentTimeMillis() - knownNamesAt > 5 * 60_000L && loadingNames.compareAndSet(false, true)) {
+            plugin.service().knownPlayerNames().whenComplete((names, ex) -> {
+                if (names != null) {
+                    knownNames = names;
+                    knownNamesAt = System.currentTimeMillis();
+                }
+                loadingNames.set(false);
+            });
+        }
+        return knownNames;
+    }
+
+    /** For /grants remove: the ranks the chosen player has, through Grants or straight in LuckPerms. */
     private void suggestActiveRanks(final CommandAutoCompleteInteractionEvent event, final String typed) {
         OptionMapping player = event.getOption("player");
         final String name = player == null ? "" : player.getAsString().trim();
@@ -478,9 +512,14 @@ public final class DiscordBot extends ListenerAdapter {
                     return;
                 }
                 plugin.service().refresh(target.uuid(), () -> {
-                    Set<String> ranks = new LinkedHashSet<String>();
-                    for (Grant g : plugin.store().active(target.uuid())) ranks.add(g.group());
-                    answer.accept(new ArrayList<String>(ranks));
+                    final Set<String> ranks = new LinkedHashSet<String>();
+                    for (Grant g : plugin.store().active(target.uuid())) ranks.add(g.group().toLowerCase(Locale.ROOT));
+                    plugin.service().currentGroups(target.uuid()).whenComplete((groups, e2) -> plugin.sync(() -> {
+                        if (groups != null) {
+                            for (String g : groups) if (!plugin.service().isDefaultGroup(g)) ranks.add(g);
+                        }
+                        answer.accept(new ArrayList<String>(ranks));
+                    }));
                 });
             }));
         });
