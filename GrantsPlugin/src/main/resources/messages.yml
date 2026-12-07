@@ -62,6 +62,16 @@ console-usage-remove: "&cUsage: /{label} remove <player> <rank>"
 console-invalid-duration: "&c'&f{input}&c' is not a valid duration. Use e.g. &f30m&c, &f2h&c, &f7d&c, &f1d12h &cor &fpermanent&c."
 # {player} {rank}
 console-not-granted: "&f{player} &chas no active &f{rank} &cgrant."
+console-usage-store: "&cUsage: /{label} store <player> <item>"
+# Reply to /grants store. {player} {item}
+store-announced: "&aAnnounced &f{player}&a's purchase of &f{item}&a."
+
+# --- Store purchases --------------------------------------------------
+# Sent to everyone on the network (no prefix) when someone buys from the store.
+# Ranks: {player} is in the bought rank's colour and {item} is its prefix.
+# Other items (/grants store): {player} is in their current rank colour and {item} is yellow.
+# If the buyer is offline, it's sent when they next join.
+store-announcement: "&8[&5Store&8] &7> {player} &fhas purchased {item} &ffrom the store."
 # /grants history <player> from the console. Sent without the prefix.
 # header: {player} {count}   lines: {rank} (in the rank's LuckPerms colour) {prefix} {player} {granted_by} {granted_on}
 #                                    {expires_on} {reason} {ended_on} {removed_by}
@@ -86,6 +96,8 @@ help:
     - "  &7Removes a player's active grant of that rank."
     - "&b/{label} history <player>"
     - "  &7Lists every grant the player has had."
+    - "&b/{label} store <player> <item>"
+    - "  &7Announces a store purchase that isn't a rank, e.g. /{label} store Steve 5 Crate Keys"
   add:
     - "&b/{label} add <player>"
     - "  &7Opens a menu of your LuckPerms ranks. Pick a rank, then a duration"
@@ -98,6 +110,9 @@ help:
     - "&b/{label} history <player>"
     - "  &7Shows every grant: &aactive &7(green), &cexpired/removed &7(red),"
     - "  &7and the default rank (grey). Hover for details."
+  store:
+    - "&b/{label} store <player> <item>"
+    - "  &7Announces a store purchase that isn't a rank."
   color:
     - "&b/{label} color <rank> <color>"
     - "  &7Sets the wool colour a rank shows in the add menu, e.g. red, cyan."

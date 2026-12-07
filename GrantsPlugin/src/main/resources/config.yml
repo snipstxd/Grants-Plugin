@@ -34,6 +34,15 @@ rank-hierarchy:
 # Send the player a "Your rank has now been set to..." message when they get a rank.
 notify-player: true
 
+# Store purchases (Tebex): announced to the whole network, see messages.yml -> store-announcement.
+# A rank grant counts as a store purchase when its reason is one of these, e.g. the Tebex package command
+#   grants add {username} elite perm Bought Rank From Store
+# For things that aren't ranks, use:   grants store {username} 5 Crate Keys
+store:
+  enabled: true
+  reasons:
+    - "Bought Rank From Store"
+
 # Record ranks given/removed with /lp in /grants history too.
 lp-tracking:
   enabled: true

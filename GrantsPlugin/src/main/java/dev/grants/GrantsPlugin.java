@@ -45,6 +45,7 @@ public final class GrantsPlugin extends JavaPlugin {
     /** Last cross-server message seen (only touched on the database thread). */
     private volatile long lastMessageId;
     private PendingMessages pending;
+    private StoreAnnouncer storeAnnouncer;
     /** Identifies this server in broadcasts so it can skip its own. */
     private final String serverId = UUID.randomUUID().toString();
     private volatile long lastCleanup;
@@ -102,6 +103,7 @@ public final class GrantsPlugin extends JavaPlugin {
             store.loadLocal();
         }
         pending = new PendingMessages(this);
+        storeAnnouncer = new StoreAnnouncer(this);
         service = new GrantService(this, provider.getProvider());
         chatInput = new ChatInput(this);
         lpListener = new LuckPermsListener(this);
@@ -235,6 +237,10 @@ public final class GrantsPlugin extends JavaPlugin {
             }
             return;
         }
+        if (parts.length == 3 && parts[0].equals("store")) {
+            storeAnnouncer.fromServer(parts[1], parts[2]);
+            return;
+        }
         if (parts.length == 3 && parts[0].equals("color")) {
             if (!parts[2].equals(ranks().getString("colors." + parts[1]))) {
                 ranks().set("colors." + parts[1], parts[2]);
@@ -266,6 +272,7 @@ public final class GrantsPlugin extends JavaPlugin {
         sql.async(() -> {
             if (sql.claimPending(player.getUniqueId(), text)) {
                 sync(() -> {
+                    if (storeAnnouncer.deliver(text)) return;
                     if (player.isOnline()) player.sendMessage(Text.color(text));
                 });
             }
@@ -365,6 +372,8 @@ public final class GrantsPlugin extends JavaPlugin {
     // ---------------------------------------------------------------- services
 
     public GrantStore store() { return store; }
+    public PendingMessages pending() { return pending; }
+    public StoreAnnouncer storeAnnouncer() { return storeAnnouncer; }
     public GrantService service() { return service; }
     public ChatInput chatInput() { return chatInput; }
     public LuckPermsListener lpListener() { return lpListener; }

@@ -21,6 +21,9 @@ permissions:
       grants.history: true
       grants.color: true
       grants.reload: true
+      grants.store: true
+  grants.store:
+    default: op
   grants.add:
     default: op
   grants.remove:

@@ -302,6 +302,8 @@ public final class GrantService {
             if (has) {
                 granter.reply(false, "already-granted", "player", name,
                         "rank", displayName(group), "prefix", prefixOrName(group));
+                // Bought it again from the store: still announce the purchase.
+                if (plugin.storeAnnouncer().isStoreReason(reason)) plugin.storeAnnouncer().rank(target, group);
                 return;
             }
             apply(granter, target, group, duration, reason);
@@ -343,6 +345,7 @@ public final class GrantService {
                         "rank", displayName(group),
                         "duration", Durations.format(duration)));
             }
+            if (plugin.storeAnnouncer().isStoreReason(reason)) plugin.storeAnnouncer().rank(target, group);
             plugin.getLogger().info(granter.name() + " granted " + group + " to " + target.name()
                     + " for " + Durations.format(duration) + " (" + reason + ")");
         }));

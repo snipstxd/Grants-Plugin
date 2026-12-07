@@ -25,7 +25,7 @@ import java.util.function.BiConsumer;
 public final class GrantsCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = Collections.unmodifiableList(
-            Arrays.asList("add", "remove", "history", "color", "reload"));
+            Arrays.asList("add", "remove", "history", "store", "color", "reload"));
     private final GrantsPlugin plugin;
     private final ConsoleCommands console;
 
@@ -96,6 +96,9 @@ public final class GrantsCommand implements TabExecutor {
                         plugin.service().refresh(t.uuid(), () -> {
                             if (p.isOnline()) new HistoryMenu(plugin, t).open(p);
                         }));
+                break;
+            case "store":
+                console.store(sender, label, args);
                 break;
             case "color":
                 color(sender, label, args);
@@ -170,7 +173,7 @@ public final class GrantsCommand implements TabExecutor {
         boolean player = sender instanceof Player;
         if (!player) plugin.sendLines(sender, "help.console", "label", label);
         for (String sub : SUBCOMMANDS) {
-            if (!player && (sub.equals("add") || sub.equals("remove") || sub.equals("history"))) continue;
+            if (!player && (sub.equals("add") || sub.equals("remove") || sub.equals("history") || sub.equals("store"))) continue;
             if (sender.hasPermission("grants." + sub)) plugin.sendLines(sender, "help." + sub, "label", label);
         }
         plugin.sendLines(sender, "help.footer", "label", label);
@@ -187,7 +190,7 @@ public final class GrantsCommand implements TabExecutor {
             return options;
         } else if (args.length == 2) {
             String sub = args[0].toLowerCase(Locale.ROOT);
-            if (sub.equals("add") || sub.equals("remove") || sub.equals("history")) {
+            if (sub.equals("add") || sub.equals("remove") || sub.equals("history") || sub.equals("store")) {
                 for (Player p : Bukkit.getOnlinePlayers()) options.add(p.getName());
             } else if (sub.equals("color") || sub.equals("colour")) {
                 for (Group g : plugin.service().grantableGroups()) options.add(g.getName());

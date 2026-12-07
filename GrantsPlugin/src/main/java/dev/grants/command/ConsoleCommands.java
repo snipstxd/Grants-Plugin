@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** /grants add, remove and history from the console (or a command block): typed out in full instead of menus. */
+/** /grants add, remove, history and store from the console (or a command block): typed out in full instead of menus. */
 final class ConsoleCommands {
 
     private final GrantsPlugin plugin;
@@ -42,6 +42,19 @@ final class ConsoleCommands {
         }
         final String reason = String.join(" ", Arrays.copyOfRange(args, 4, args.length));
         withTarget(sender, args[1], t -> plugin.service().grant(actor(sender), t, group.getName(), duration, reason));
+    }
+
+    /** /grants store <player> <item...>: announces a store purchase that isn't a rank (e.g. Tebex package commands). */
+    void store(CommandSender sender, String label, String[] args) {
+        if (args.length < 3) {
+            plugin.send(sender, "console-usage-store", "label", label);
+            return;
+        }
+        final String item = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+        withTarget(sender, args[1], t -> {
+            plugin.storeAnnouncer().item(t, item);
+            plugin.send(sender, "store-announced", "player", t.name(), "item", item);
+        });
     }
 
     /** /grants remove <player> <rank> */

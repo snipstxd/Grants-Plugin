@@ -16,6 +16,7 @@ import java.util.UUID;
 
 /**
  * "Your rank has now been set to..." for players who were offline when it happened: shown when they next join.
+ * Store purchase announcements wait here too (see {@link StoreAnnouncer}).
  * Kept in the shared database (so any server can deliver it) or, without one, in pending.yml on this server.
  */
 public final class PendingMessages implements Listener {
@@ -68,7 +69,9 @@ public final class PendingMessages implements Listener {
     private void deliverLater(final Player player, final List<String> messages) {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (player.isOnline()) {
-                for (String m : messages) player.sendMessage(Text.color(m));
+                for (String m : messages) {
+                    if (!plugin.storeAnnouncer().deliver(m)) player.sendMessage(Text.color(m));
+                }
                 return;
             }
             // Left again straight away: keep them for next time.
