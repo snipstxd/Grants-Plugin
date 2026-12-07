@@ -363,12 +363,12 @@ public final class GrantService {
             User u = p == null ? null : lp.getUserManager().getUser(p.getUniqueId());
             by = coloredName(granter.name(), u == null ? null : u.getCachedData().getMetaData().getPrefix());
         }
-        String color = Text.lastColor(prefix(group));
-        String msg = plugin.messages().getString("staff-grant-alert", "{granter} &ahas granted {player} {prefix} &afor: &f{reason}");
+        final String msg = plugin.messages().getString("staff-grant-alert", "{granter} &ahas granted {player} {prefix} &afor: &f{reason}");
         if (msg.isEmpty()) return;
-        plugin.staffAlerts().send(store, Text.apply(msg, "granter", by,
-                "player", (color != null ? color : "&f") + target.name(),
-                "prefix", prefixOrName(group), "rank", displayName(group), "reason", reason == null ? "" : reason));
+        final String granterName = by;
+        // {player} in the colour their name shows with in game (their highest rank).
+        coloredName(target, name -> plugin.staffAlerts().send(store, Text.apply(msg, "granter", granterName,
+                "player", name, "prefix", prefixOrName(group), "rank", displayName(group), "reason", reason == null ? "" : reason)));
     }
 
     public void remove(Player remover, Grant grant) {

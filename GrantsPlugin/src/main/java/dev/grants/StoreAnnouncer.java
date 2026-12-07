@@ -39,12 +39,14 @@ public final class StoreAnnouncer {
         return false;
     }
 
-    /** They bought a rank: their name in that rank's colour, the rank shown as its prefix. */
-    public void rank(Target target, String group) {
+    /**
+     * They bought a rank: the rank shown as its prefix, their name in the colour it shows with in game
+     * (their highest rank, which may be one they already had).
+     */
+    public void rank(final Target target, final String group) {
         if (!enabled()) return;
-        GrantService s = plugin.service();
-        String color = Text.lastColor(s.prefix(group));
-        announce(target.uuid(), message((color != null ? color : "&f") + target.name(), s.prefixOrName(group)));
+        final String prefix = plugin.service().prefixOrName(group);
+        plugin.service().coloredName(target, name -> announce(target.uuid(), message(name, prefix)));
     }
 
     /** They bought something that isn't a rank: their name in their current rank colour, the item in yellow. */

@@ -68,14 +68,14 @@ store-announced: "&aAnnounced &f{player}&a's purchase of &f{item}&a."
 
 # --- Store purchases --------------------------------------------------
 # Sent to everyone on the network (no prefix) when someone buys from the store.
-# Ranks: {player} is in the bought rank's colour and {item} is its prefix.
+# Ranks: {player} is in their name colour in game (highest rank) and {item} is the bought rank's prefix.
 # Other items (/grants store): {player} is in their current rank colour and {item} is yellow.
 # If the buyer is offline, it's sent when they next join.
 store-announcement: "&8[&5Store&8] &7> {player} &fhas purchased {item} &ffrom the store."
 
 # --- Staff alerts ----------------------------------------------------
 # Sent (no prefix) to staff on every server when a rank is granted. {granter} is in their rank colour,
-# or store-granter for store purchases. {player} is in the granted rank's colour, {prefix} is its prefix.
+# or store-granter for store purchases. {player} is in their name colour in game, {prefix} is the rank's prefix.
 # Also: {rank} {reason}. Staff toggle them with /gst (grants) and /ast (store purchases).
 staff-grant-alert: "{granter} &ahas granted {player} {prefix} &afor: &f{reason}"
 store-granter: "&bStore"
