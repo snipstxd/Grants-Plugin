@@ -46,6 +46,7 @@ public final class GrantsPlugin extends JavaPlugin {
     private volatile long lastMessageId;
     private PendingMessages pending;
     private StoreAnnouncer storeAnnouncer;
+    private StaffAlerts staffAlerts;
     /** Identifies this server in broadcasts so it can skip its own. */
     private final String serverId = UUID.randomUUID().toString();
     private volatile long lastCleanup;
@@ -104,6 +105,11 @@ public final class GrantsPlugin extends JavaPlugin {
         }
         pending = new PendingMessages(this);
         storeAnnouncer = new StoreAnnouncer(this);
+        staffAlerts = new StaffAlerts(this);
+        for (String name : new String[]{"grantsalertstoggle", "storealertstoggle"}) {
+            PluginCommand toggle = getCommand(name);
+            if (toggle != null) toggle.setExecutor(staffAlerts);
+        }
         service = new GrantService(this, provider.getProvider());
         chatInput = new ChatInput(this);
         lpListener = new LuckPermsListener(this);
@@ -235,6 +241,10 @@ public final class GrantsPlugin extends JavaPlugin {
             } catch (IllegalArgumentException ignored) {
                 // malformed
             }
+            return;
+        }
+        if (parts.length == 3 && parts[0].equals("staff")) {
+            staffAlerts.fromServer(parts[1], parts[2]);
             return;
         }
         if (parts.length == 3 && parts[0].equals("store")) {
@@ -374,6 +384,7 @@ public final class GrantsPlugin extends JavaPlugin {
     public GrantStore store() { return store; }
     public PendingMessages pending() { return pending; }
     public StoreAnnouncer storeAnnouncer() { return storeAnnouncer; }
+    public StaffAlerts staffAlerts() { return staffAlerts; }
     public GrantService service() { return service; }
     public ChatInput chatInput() { return chatInput; }
     public LuckPermsListener lpListener() { return lpListener; }

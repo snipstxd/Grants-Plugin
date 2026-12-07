@@ -43,6 +43,12 @@ store:
   reasons:
     - "Bought Rank From Store"
 
+# Staff alerts for every grant (see messages.yml -> staff-grant-alert). Players with this permission
+# see them; /gst toggles grant alerts and /ast store purchase alerts for themselves.
+staff-alerts:
+  enabled: true
+  permission: "proton.staff"
+
 # Record ranks given/removed with /lp in /grants history too.
 lp-tracking:
   enabled: true

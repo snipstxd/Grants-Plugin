@@ -11,6 +11,13 @@ commands:
     description: Grant, remove and view rank grants.
     usage: /grants <add|remove|history|color|reload>
 
+  grantsalertstoggle:
+    description: Toggle staff alerts for grants.
+    aliases: [gst]
+  storealertstoggle:
+    description: Toggle staff alerts for store purchases.
+    aliases: [ast]
+
 permissions:
   grants.admin:
     description: Access to every /grants command.

@@ -345,10 +345,30 @@ public final class GrantService {
                         "rank", displayName(group),
                         "duration", Durations.format(duration)));
             }
-            if (plugin.storeAnnouncer().isStoreReason(reason)) plugin.storeAnnouncer().rank(target, group);
+            boolean store = plugin.storeAnnouncer().isStoreReason(reason);
+            if (store) plugin.storeAnnouncer().rank(target, group);
+            staffAlert(granter, target, group, reason, store);
             plugin.getLogger().info(granter.name() + " granted " + group + " to " + target.name()
                     + " for " + Durations.format(duration) + " (" + reason + ")");
         }));
+    }
+
+    /** "Snipst has granted Steve [Elite] for: reason" to staff on every server ("Store" for store purchases). */
+    private void staffAlert(Actor granter, Target target, String group, String reason, boolean store) {
+        String by;
+        if (store) {
+            by = plugin.messages().getString("store-granter", "&bStore");
+        } else {
+            Player p = Bukkit.getPlayerExact(granter.name());
+            User u = p == null ? null : lp.getUserManager().getUser(p.getUniqueId());
+            by = coloredName(granter.name(), u == null ? null : u.getCachedData().getMetaData().getPrefix());
+        }
+        String color = Text.lastColor(prefix(group));
+        String msg = plugin.messages().getString("staff-grant-alert", "{granter} &ahas granted {player} {prefix} &afor: &f{reason}");
+        if (msg.isEmpty()) return;
+        plugin.staffAlerts().send(store, Text.apply(msg, "granter", by,
+                "player", (color != null ? color : "&f") + target.name(),
+                "prefix", prefixOrName(group), "rank", displayName(group), "reason", reason == null ? "" : reason));
     }
 
     public void remove(Player remover, Grant grant) {

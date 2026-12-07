@@ -72,6 +72,18 @@ store-announced: "&aAnnounced &f{player}&a's purchase of &f{item}&a."
 # Other items (/grants store): {player} is in their current rank colour and {item} is yellow.
 # If the buyer is offline, it's sent when they next join.
 store-announcement: "&8[&5Store&8] &7> {player} &fhas purchased {item} &ffrom the store."
+
+# --- Staff alerts ----------------------------------------------------
+# Sent (no prefix) to staff on every server when a rank is granted. {granter} is in their rank colour,
+# or store-granter for store purchases. {player} is in the granted rank's colour, {prefix} is its prefix.
+# Also: {rank} {reason}. Staff toggle them with /gst (grants) and /ast (store purchases).
+staff-grant-alert: "{granter} &ahas granted {player} {prefix} &afor: &f{reason}"
+store-granter: "&bStore"
+grant-alerts-enabled: "&fGrant alerts &aEnabled&f."
+grant-alerts-disabled: "&fGrant alerts &cDisabled&f."
+store-alerts-enabled: "&fStore alerts &aEnabled&f."
+store-alerts-disabled: "&fStore alerts &cDisabled&f."
+no-permission: "&cYou don't have permission to do that."
 # /grants history <player> from the console. Sent without the prefix.
 # header: {player} {count}   lines: {rank} (in the rank's LuckPerms colour) {prefix} {player} {granted_by} {granted_on}
 #                                    {expires_on} {reason} {ended_on} {removed_by}
