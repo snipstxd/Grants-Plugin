@@ -135,6 +135,15 @@ public final class GrantService {
     }
 
     /** Player name in the colour their prefix ends with (the colour LuckPerms gives their name), white if none. */
+    /** config.yml -> staff-alerts.server-name, or LuckPerms' "server" setting with a capital letter (e.g. "Lobby"). */
+    private String serverDisplayName() {
+        String name = plugin.settings().getString("staff-alerts.server-name", "");
+        if (name != null && !name.trim().isEmpty()) return name.trim();
+        String lpName = luckPermsServerName();
+        if (lpName == null || lpName.isEmpty() || lpName.equalsIgnoreCase("global")) return "Server";
+        return Character.toUpperCase(lpName.charAt(0)) + lpName.substring(1);
+    }
+
     private static String coloredName(String name, String userPrefix) {
         String color = Text.lastColor(userPrefix);
         return (color != null ? color : "&f") + name;
@@ -347,14 +356,17 @@ public final class GrantService {
             }
             boolean store = plugin.storeAnnouncer().isStoreReason(reason);
             if (store) plugin.storeAnnouncer().rank(target, group);
-            staffAlert(granter, target, group, reason, store);
+            staffAlert(granter, target, group, reason, store, prefixBefore.get());
             plugin.getLogger().info(granter.name() + " granted " + group + " to " + target.name()
                     + " for " + Durations.format(duration) + " (" + reason + ")");
         }));
     }
 
-    /** "Snipst has granted Steve [Elite] for: reason" to staff on every server ("Store" for store purchases). */
-    private void staffAlert(Actor granter, Target target, String group, String reason, boolean store) {
+    /**
+     * "[Lobby] Snipst has granted Steve [Elite] For: reason" to staff on every server ("Store" for store purchases),
+     * except whoever did it. Steve's name is in the colour he had before the grant.
+     */
+    private void staffAlert(Actor granter, Target target, String group, String reason, boolean store, String prefixBefore) {
         String by;
         if (store) {
             by = plugin.messages().getString("store-granter", "&bStore");
@@ -363,12 +375,12 @@ public final class GrantService {
             User u = p == null ? null : lp.getUserManager().getUser(p.getUniqueId());
             by = coloredName(granter.name(), u == null ? null : u.getCachedData().getMetaData().getPrefix());
         }
-        final String msg = plugin.messages().getString("staff-grant-alert", "{granter} &ahas granted {player} {prefix} &afor: &f{reason}");
+        String msg = plugin.messages().getString("staff-grant-alert", "&7[{server}] {granter} &ahas granted {player} {prefix} &aFor: &f{reason}");
         if (msg.isEmpty()) return;
-        final String granterName = by;
-        // {player} in the colour their name shows with in game (their highest rank).
-        coloredName(target, name -> plugin.staffAlerts().send(store, Text.apply(msg, "granter", granterName,
-                "player", name, "prefix", prefixOrName(group), "rank", displayName(group), "reason", reason == null ? "" : reason)));
+        String server = serverDisplayName();
+        plugin.staffAlerts().send(store, store ? null : granter.name(), Text.apply(msg, "server", server == null ? "" : server,
+                "granter", by, "player", coloredName(target.name(), prefixBefore),
+                "prefix", prefixOrName(group), "rank", displayName(group), "reason", reason == null ? "" : reason));
     }
 
     public void remove(Player remover, Grant grant) {

@@ -74,10 +74,11 @@ store-announced: "&aAnnounced &f{player}&a's purchase of &f{item}&a."
 store-announcement: "&8[&5Store&8] &7> {player} &fhas purchased {item} &ffrom the store."
 
 # --- Staff alerts ----------------------------------------------------
-# Sent (no prefix) to staff on every server when a rank is granted. {granter} is in their rank colour,
-# or store-granter for store purchases. {player} is in their name colour in game, {prefix} is the rank's prefix.
-# Also: {rank} {reason}. Staff toggle them with /gst (grants) and /ast (store purchases).
-staff-grant-alert: "{granter} &ahas granted {player} {prefix} &afor: &f{reason}"
+# Sent (no prefix) to staff on every server when a rank is granted, except whoever granted it.
+# {server} = the server it was granted on. {granter} is in their rank colour, or store-granter for store purchases.
+# {player} is in the colour they had before the grant, {prefix} is the granted rank's prefix. Also: {rank} {reason}.
+# Staff toggle them with /gst (grants) and /ast (store purchases).
+staff-grant-alert: "&7[{server}] {granter} &ahas granted {player} {prefix} &aFor: &f{reason}"
 store-granter: "&bStore"
 grant-alerts-enabled: "&fGrant alerts &aEnabled&f."
 grant-alerts-disabled: "&fGrant alerts &cDisabled&f."

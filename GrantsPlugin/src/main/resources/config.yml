@@ -48,6 +48,8 @@ store:
 staff-alerts:
   enabled: true
   permission: "proton.staff"
+  # Shown as {server} in the alert. Empty = LuckPerms' "server" setting, e.g. "Lobby".
+  server-name: ""
 
 # Record ranks given/removed with /lp in /grants history too.
 lp-tracking:

@@ -41,29 +41,31 @@ public final class StaffAlerts implements CommandExecutor {
         return toggles.getStringList(key).contains(p.getUniqueId().toString());
     }
 
-    /** Shows the alert to staff here and on every other server. */
-    public void send(final boolean store, String message) {
+    /** Shows the alert to staff here and on every other server, except {@code exclude} (whoever did it; may be null). */
+    public void send(final boolean store, String exclude, String message) {
         if (message == null || !plugin.settings().getBoolean("staff-alerts.enabled", true)) return;
         final String msg = message;
-        here(store, msg);
+        final String skip = exclude == null ? "" : exclude;
+        here(store, skip, msg);
         final SqlDatabase sql = plugin.store().database();
         if (sql != null) sql.async(() -> sql.sendMessage(SqlDatabase.BROADCAST,
-                "staff:" + plugin.serverId() + ":" + (store ? "store" : "grant") + ":" + msg));
+                "staff:" + plugin.serverId() + ":" + (store ? "store" : "grant") + ":" + skip + ":" + msg));
     }
 
-    /** "staff:<server>:<grant|store>:<message>" from another server ({@code rest} = "<grant|store>:<message>"). */
+    /** "staff:<server>:<grant|store>:<exclude>:<message>" from another server ({@code rest} = everything after the server). */
     public void fromServer(String server, String rest) {
         if (server.equals(plugin.serverId())) return;
-        int i = rest.indexOf(':');
-        if (i < 0) return;
-        here(rest.substring(0, i).equals("store"), rest.substring(i + 1));
+        String[] parts = rest.split(":", 3);
+        if (parts.length < 3) return;
+        here(parts[0].equals("store"), parts[1], parts[2]);
     }
 
-    private void here(boolean store, String message) {
+    private void here(boolean store, String exclude, String message) {
         String colored = Text.color(message);
         String perm = permission();
         String key = store ? STORE : GRANTS;
         for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!exclude.isEmpty() && p.getName().equalsIgnoreCase(exclude)) continue;
             if (p.hasPermission(perm) && !disabled(p, key)) p.sendMessage(colored);
         }
     }
