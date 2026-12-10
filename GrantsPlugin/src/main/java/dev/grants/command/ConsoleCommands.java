@@ -57,20 +57,32 @@ final class ConsoleCommands {
         });
     }
 
-    /** /grants remove <player> <rank> */
+    /**
+     * /grants remove <player> <rank> [note...]. If the note mentions "store" (Tebex refund / chargeback commands like
+     * "grants remove {username} elite Refunded Rank From Store"), only grants that came from the store are removed:
+     * a rank staff gave them stays.
+     */
     void remove(CommandSender sender, String label, String[] args) {
         if (args.length < 3) {
             plugin.send(sender, "console-usage-remove", "label", label);
             return;
         }
         final String rank = args[2];
+        final boolean storeOnly = args.length > 3
+                && String.join(" ", Arrays.copyOfRange(args, 3, args.length)).toLowerCase(Locale.ROOT).contains("store");
         withTarget(sender, args[1], t -> {
             List<Grant> grants = new ArrayList<Grant>();
             for (Grant g : plugin.store().active(t.uuid())) {
-                if (g.group().equalsIgnoreCase(rank)) grants.add(g);
+                if (!g.group().equalsIgnoreCase(rank)) continue;
+                if (storeOnly && !plugin.storeAnnouncer().isStoreReason(g.reason())) continue;
+                grants.add(g);
             }
             if (!grants.isEmpty()) {
-                plugin.service().remove(actor(sender), grants);
+                plugin.service().remove(storeOnly ? storeActor(sender) : actor(sender), grants);
+                return;
+            }
+            if (storeOnly) {
+                plugin.send(sender, "console-no-store-grant", "player", t.name(), "rank", rank);
                 return;
             }
             // No record in Grants (e.g. given with /lp): remove it if LuckPerms says they have it.
@@ -130,7 +142,15 @@ final class ConsoleCommands {
 
     /** The console: no rank hierarchy, saved as config.yml -> console-name. */
     private GrantService.Actor actor(final CommandSender sender) {
-        final String name = plugin.consoleName();
+        return actor(sender, plugin.consoleName());
+    }
+
+    /** Store refunds / chargebacks: saved as removed by "Store". */
+    private GrantService.Actor storeActor(final CommandSender sender) {
+        return actor(sender, "Store");
+    }
+
+    private GrantService.Actor actor(final CommandSender sender, final String name) {
         return new GrantService.Actor() {
             @Override
             public String name() {

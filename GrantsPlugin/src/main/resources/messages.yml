@@ -59,6 +59,8 @@ usage-color: "&cUsage: /{label} color <rank> <color>"
 # From the console (or a command block), add / remove / history are typed out in full.
 console-usage-add: "&cUsage: /{label} add <player> <rank> <duration> <reason>"
 console-usage-remove: "&cUsage: /{label} remove <player> <rank>"
+# /grants remove <player> <rank> ...Store... (Tebex refund/chargeback) found no grant of that rank from the store.
+console-no-store-grant: "&f{player} &chas no active &f{rank} &cgrant from the store."
 console-invalid-duration: "&c'&f{input}&c' is not a valid duration. Use e.g. &f30m&c, &f2h&c, &f7d&c, &f1d12h &cor &fpermanent&c."
 # {player} {rank}
 console-not-granted: "&f{player} &chas no active &f{rank} &cgrant."
@@ -106,7 +108,8 @@ help:
     - "&b/{label} add <player> <rank> <duration> <reason>"
     - "  &7Grants a rank, e.g. /{label} add Steve vip 30d Purchased"
     - "&b/{label} remove <player> <rank>"
-    - "  &7Removes a player's active grant of that rank."
+    - "  &7Removes a player's active grant of that rank. Add a note with \"Store\" in it"
+    - "  &7(e.g. Refunded From Store) to only remove the grant the store gave."
     - "&b/{label} history <player>"
     - "  &7Lists every grant the player has had."
     - "&b/{label} store <player> <item>"
